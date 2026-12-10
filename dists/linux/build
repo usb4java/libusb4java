@@ -89,9 +89,16 @@ if [ -n "$DOCKER_PLATFORM" ]
 then
     PLATFORM_ARGS=(--platform "$DOCKER_PLATFORM")
 fi
+# i386 on an x86-64 Ubuntu 26.04 host cannot resolve DNS with --network host.
+# The default bridge uses Docker's DNS proxy.
+NETWORK_ARGS=(--network host)
+if [ "$ARCH" = "x86" ]
+then
+    NETWORK_ARGS=()
+fi
 docker build . \
     "${PLATFORM_ARGS[@]}" \
-    --network host \
+    "${NETWORK_ARGS[@]}" \
     -f dists/linux/Dockerfile \
     --build-arg ARCH=$ARCH \
     --build-arg DOCKER_ARCH=$DOCKER_ARCH \
@@ -101,8 +108,8 @@ docker build . \
 # Compile libusb4java in docker image
 docker run \
     "${PLATFORM_ARGS[@]}" \
+    "${NETWORK_ARGS[@]}" \
     -u $(id -u $USER):$(id -g $USER) \
-    --network host \
     --rm \
     -v $(pwd):/workspace \
     usb4java-build-$ARCH \
