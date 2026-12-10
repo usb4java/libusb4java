@@ -1,5 +1,6 @@
 /*
- * Copyright 2026 SensorsINI
+ * Copyright (C) 2013 Klaus Reimer (k@ailis.de)
+ * Copyright (C) 2026 SensorsINI
  * See LICENSE.md file for copying conditions
  *
  * JNI for libusb APIs added after 1.0.22, through 1.0.30.

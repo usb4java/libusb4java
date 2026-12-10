@@ -1,7 +1,6 @@
 # Build the libusb 1.0.30 JNI jars. A green run means the library compiles,
 # links, and is packed at org/usb4java/<platform>/libusb4java.*. It does not
-# open a camera. jAER keeps these jars in its own jars/ folder; this workflow
-# only uploads them as artifacts.
+# open a device. The workflow uploads the jars as artifacts.
 name: natives
 
 on:
