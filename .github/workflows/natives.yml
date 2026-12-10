@@ -26,7 +26,6 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Enable foreign-arch Docker
-        if: matrix.qemu != ''
         id: qemu
         run: |
           set -eu
@@ -35,6 +34,8 @@ jobs:
           # Ubuntu 26.04 made qemu-user-static a virtual package and removed
           # binfmt-support. qemu-user-binfmt registers the interpreters and
           # depends on qemu-user, whose binaries have no -static suffix.
+          # linux-x86 is a 32-bit container on an x86-64 runner, so it needs
+          # the registration even though no binary is copied into the image.
           if [ "$VERSION_ID" = "26.04" ]; then
             sudo apt-get install -y qemu-user-binfmt
             sudo systemctl restart systemd-binfmt || true
@@ -42,6 +43,9 @@ jobs:
             sudo apt-get install -y qemu-user-static binfmt-support
           fi
           wanted="${{ matrix.qemu }}"
+          if [ -z "$wanted" ]; then
+            exit 0
+          fi
           bare="/usr/bin/$(basename "$wanted" | sed 's/-static$//')"
           if [ -x "$wanted" ]; then
             echo "path=$wanted" >> "$GITHUB_OUTPUT"
