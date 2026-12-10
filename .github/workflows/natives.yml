@@ -26,13 +26,36 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Enable foreign-arch Docker
+        if: matrix.qemu != ''
+        id: qemu
         run: |
+          set -eu
           sudo apt-get update
-          sudo apt-get install -y qemu-user-static binfmt-support
+          . /etc/os-release
+          # Ubuntu 26.04 made qemu-user-static a virtual package and removed
+          # binfmt-support. qemu-user-binfmt registers the interpreters and
+          # depends on qemu-user, whose binaries have no -static suffix.
+          if [ "$VERSION_ID" = "26.04" ]; then
+            sudo apt-get install -y qemu-user-binfmt
+            sudo systemctl restart systemd-binfmt || true
+          else
+            sudo apt-get install -y qemu-user-static binfmt-support
+          fi
+          wanted="${{ matrix.qemu }}"
+          bare="/usr/bin/$(basename "$wanted" | sed 's/-static$//')"
+          if [ -x "$wanted" ]; then
+            echo "path=$wanted" >> "$GITHUB_OUTPUT"
+          elif [ -x "$bare" ]; then
+            echo "path=$bare" >> "$GITHUB_OUTPUT"
+          else
+            echo "qemu interpreter not found: $wanted or $bare" >&2
+            ls /usr/bin/qemu-* >&2 || true
+            exit 1
+          fi
       - name: Build
         run: |
           if [ -n "${{ matrix.qemu }}" ]; then
-            dists/linux/build "${{ matrix.arch }}" "${{ matrix.qemu }}"
+            dists/linux/build "${{ matrix.arch }}" "${{ steps.qemu.outputs.path }}"
           else
             dists/linux/build "${{ matrix.arch }}"
           fi

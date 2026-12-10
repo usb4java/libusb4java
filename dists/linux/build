@@ -65,10 +65,19 @@ esac
 # Create build directory
 mkdir -p $BUILD
 
-# Copy qemu binary to build directory if specified
+# Copy qemu binary to build directory if specified.
+# Ubuntu 26.04 names the interpreter qemu-aarch64, while older releases and
+# the binfmt entry use qemu-aarch64-static. The image needs both names.
 if [ "$QEMU" != "" ]
 then
-    cp -f $QEMU $BUILD/
+    cp -f "$QEMU" "$BUILD/"
+    base=$(basename "$QEMU")
+    case "$base" in
+        *-static) ;;
+        *)
+            cp -f "$QEMU" "$BUILD/${base}-static"
+            ;;
+    esac
 else
     # Dummy file to keep COPY in Dockerfile happy
     touch $BUILD/qemu-none
