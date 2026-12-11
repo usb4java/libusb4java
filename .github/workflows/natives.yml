@@ -17,8 +17,6 @@ jobs:
         include:
           - arch: x86-64
             qemu: ""
-          - arch: x86
-            qemu: ""
           - arch: aarch64
             qemu: /usr/bin/qemu-aarch64-static
           - arch: arm
@@ -26,6 +24,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Enable foreign-arch Docker
+        if: matrix.qemu != ''
         id: qemu
         run: |
           set -eu
@@ -34,29 +33,13 @@ jobs:
           # Ubuntu 26.04 made qemu-user-static a virtual package and removed
           # binfmt-support. qemu-user-binfmt registers the interpreters and
           # depends on qemu-user, whose binaries have no -static suffix.
-          # linux-x86 is a 32-bit container on an x86-64 runner, so it needs
-          # the registration even though no binary is copied into the image.
           if [ "$VERSION_ID" = "26.04" ]; then
             sudo apt-get install -y qemu-user-binfmt
             sudo systemctl restart systemd-binfmt || true
           else
             sudo apt-get install -y qemu-user-static binfmt-support
           fi
-          # The i386 container cannot use systemd-resolved's 127.0.0.53 stub.
-          # Point the host resolver at public DNS so --network host copies
-          # those addresses into the image.
-          if systemctl is-active --quiet systemd-resolved; then
-            sudo mkdir -p /etc/systemd/resolved.conf.d
-            printf '%s\n' '[Resolve]' 'DNS=8.8.8.8 1.1.1.1' | sudo tee /etc/systemd/resolved.conf.d/public-dns.conf >/dev/null
-            sudo systemctl restart systemd-resolved
-            sudo ln -sf /run/systemd/resolve/resolv.conf /etc/resolv.conf
-            sudo systemctl restart docker
-          fi
-          cat /etc/resolv.conf
           wanted="${{ matrix.qemu }}"
-          if [ -z "$wanted" ]; then
-            exit 0
-          fi
           bare="/usr/bin/$(basename "$wanted" | sed 's/-static$//')"
           if [ -x "$wanted" ]; then
             echo "path=$wanted" >> "$GITHUB_OUTPUT"
